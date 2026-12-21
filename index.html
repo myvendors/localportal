@@ -3668,7 +3668,7 @@ function sEdit(k,id){if(!canEditS(id))return;const s=SUP(id);if(!s)return;if(k==
 }
 
 /* ติดต่อพนักงาน (Contact person) */
-const canSt=x=>admin()||(!!x&&x.by===me);
+const canSt=x=>admin();
 const stList=()=>(DB.staff||[]).filter(x=>!F.q||JSON.stringify(x).toLowerCase().includes(F.q.toLowerCase()));
 const SDEP0=[
  ['RD','แผนกวิจัยและพัฒนา','R&D','ออกแบบและพัฒนาผลิตภัณฑ์/ชิ้นส่วน ดูแล BOM และ Engineering Change (EC) รับรองตัวอย่างชิ้นส่วนและข้อมูลเทคนิคของโมเดลใหม่'],
@@ -3694,11 +3694,11 @@ function staffPage(){
   const tiles=sTiles([['ผู้ติดต่อทั้งหมด',N(all.length),'ในระบบ'],['แสดงอยู่',N(L.length),'ตามตัวกรอง'],['ฝ่าย / แผนก',N(D.filter(d=>all.some(x=>(sdOf(x)||{}).key===d.key)).length)+'/'+D.length,'ที่มีรายชื่อ'],['ไม่มีอีเมล',N(all.filter(x=>!x.email).length),'ควรเพิ่มข้อมูล',all.some(x=>!x.email)?'bad':'good']]);
   const list=(rows,hideDept)=>!rows.length?`<p class="sub">${E(tr('ยังไม่มีรายชื่อในแผนกนี้'))}</p>`:sXV()==='card'?`<div class="nmgrid">${rows.map(x=>`<div class="nmcard" style="border-top:5px solid #d7141a"><div class="nmh"><div><b data-keep>${E(x.name||'-')}</b>${hideDept?`<br><span class="sub" data-keep>${E(x.dept||'')}</span>`:''}</div><span style="flex:none">${ed(x)}</span></div>${sKV([[tr('โทรศัพท์'),tel(x.phone)],[tr('อีเมล'),mail(x.email)],['Lark Account',lk(x.lark)],[tr('ผู้รับผิดชอบ'),sTx(x.resp)]])}</div>`).join('')}</div>`
    :table(['Contact person',...(hideDept?['Department']:[]),'Phone','Email','Lark Account','Responsible',''],rows.map(x=>`<tr>${td(`<b data-keep>${E(x.name||'-')}</b>`)}${hideDept?td(sTx(x.dept)):''}${td(tel(x.phone))}${td(mail(x.email))}${td(lk(x.lark))}${td(sTx(x.resp))}${td(ed(x))}</tr>`));
-  const sec=(d)=>{const rows=G.get(d.key);return `<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px"><h2 style="margin:0"><span data-keep>${d.no}. ${E(d.th)} · ${E(d.en)}</span> <span class="b in" style="font-size:12px">${N(rows.length)} ${E(tr('คน'))}</span></h2><span class="row noprint" style="gap:6px"><button class="sm" onclick="stEdit('','${d.key}')">+ ${E(tr('เพิ่มในแผนกนี้'))}</button>${ad?`<button class="sm" onclick="sdEdit('${d.key}')">✎ ${E(tr('แก้ไขแผนก'))}</button>`:''}</span></div><p class="sub" style="margin:6px 0 12px"><b>${E(tr('สโคปการทำงาน'))}:</b> <span data-keep>${E(d.scope||'-')}</span></p>${list(rows)}</div>`};
+  const sec=(d)=>{const rows=G.get(d.key);return `<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px"><h2 style="margin:0"><span data-keep>${d.no}. ${E(d.th)} · ${E(d.en)}</span> <span class="b in" style="font-size:12px">${N(rows.length)} ${E(tr('คน'))}</span></h2><span class="row noprint" style="gap:6px">${ad?`<button class="sm" onclick="stEdit('','${d.key}')">+ ${E(tr('เพิ่มในแผนกนี้'))}</button>`:''}${ad?`<button class="sm" onclick="sdEdit('${d.key}')">✎ ${E(tr('แก้ไขแผนก'))}</button>`:''}</span></div><p class="sub" style="margin:6px 0 12px"><b>${E(tr('สโคปการทำงาน'))}:</b> <span data-keep>${E(d.scope||'-')}</span></p>${list(rows)}</div>`};
   const oth=G.get('').length?`<div class="card"><h2 style="margin:0 0 10px"><span data-keep>${E(tr('อื่น ๆ (ยังไม่ระบุแผนก)'))}</span> <span class="b gr" style="font-size:12px">${N(G.get('').length)} ${E(tr('คน'))}</span></h2>${list(G.get(''),1)}</div>`:'';
-  return filters()+tiles+`<div class="card"><h2>${E(tr('ติดต่อพนักงาน'))} · Contact person</h2>${sBar()}<button class="p noprint" onclick="stEdit()">+ ${E(tr('เพิ่มผู้ติดต่อ'))}</button></div>`+D.map(sec).join('')+oth;
+  return filters()+tiles+`<div class="card"><h2>${E(tr('ติดต่อพนักงาน'))} · Contact person</h2>${sBar()}${ad?`<button class="p noprint" onclick="stEdit()">+ ${E(tr('เพิ่มผู้ติดต่อ'))}</button>`:''}</div>`+D.map(sec).join('')+oth;
 }
-function stEdit(id,dep){DB.staff=DB.staff||[];const x=id?DB.staff.find(a=>a.id===id):null;if(id&&(!x||!canSt(x)))return;
+function stEdit(id,dep){if(!admin())return;DB.staff=DB.staff||[];const x=id?DB.staff.find(a=>a.id===id):null;if(id&&(!x||!canSt(x)))return;
   const cur=x?(sdOf(x)||{}).key||'':dep||'',D=sdeps(),sel=`<label class="w" style="display:block;margin:8px 0">Department<br><select name="dept" style="min-width:280px"><option value="">— ${E(tr('ยังไม่ระบุแผนก'))} —</option>${D.map(d=>`<option value="${d.key}"${d.key===cur?' selected':''}>${d.no}. ${E(d.th)} · ${E(d.en)}</option>`).join('')}</select></label>`;
   form(x?'แก้ไขผู้ติดต่อ':'เพิ่มผู้ติดต่อ',[['name','Contact person',x?x.name:''],['phone','Phone',x?x.phone:''],['email','Email',x?x.email:''],['lark','Lark Account (ใส่ลิงก์)',x?x.lark:''],['resp','Responsible',x?x.resp:'','text','w']],v=>{
     if(!v.name.trim()){toast('กรอก Contact person');return false}
