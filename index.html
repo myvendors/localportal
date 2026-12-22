@@ -3729,9 +3729,18 @@ function mesBuild(T,name){const H=T[0].map(h=>String(h).split('\n')[0].trim().to
     byV.set(vin,[vin,gi(X.model,g(r,'vehicle model')),gi(X.desc,g(r,'vehicle material description')),gi(X.color,g(r,'color')),gi(X.po,g(r,'production order number')),gi(X.batch,g(r,'batch number')),gi(X.sb,g(r,'sales batch code')),f[0],f[1],b[0],b[1],...tn.map(n=>n<0?null:tm(String(r[n]||'').trim()))])}
   return{base:'2025-12-01',models:X.model.a,descs:X.desc.a,colors:X.color.a,po:X.po.a,batch:X.batch.a,sb:X.sb.a,parts:PA,rows:[...byV.values()],meta:{name,at:DT0()}}}
 const DT0=()=>new Date().toISOString().slice(0,10);
-function mesImport(el){const f=el.files[0];if(!f||!admin())return;f.text().then(async t=>{try{const T=parseCSV(t),d=mesBuild(T,f.name);if(!d.rows.length)throw new Error('ไม่มีข้อมูลในไฟล์');
-  if(!(await askConfirm('นำเข้าข้อมูล MES จาก '+f.name+'\n• '+N(d.rows.length)+' คัน (VIN)\n• แทนที่ข้อมูล MES เดิมทั้งหมด (เก็บไว้ในเบราว์เซอร์เครื่องนี้)',{title:'นำเข้าข้อมูล MES?',ok:'นำเข้า'})))return;
-  try{await idbx('put','data',d)}catch(e){toast('บันทึกลงเบราว์เซอร์ไม่ได้ — ข้อมูลใช้ได้จนกว่าจะปิดหน้านี้')}MES=d;log('นำเข้าข้อมูล MES '+d.rows.length+' คัน จาก '+f.name);render()}catch(e){askAlert(e.message,'นำเข้าข้อมูล MES ไม่สำเร็จ')}el.value=''})}
+function mesMerge(o,d){const mp=(oa,na)=>{const m=new Map(oa.map((v,i)=>[v,i])),map=na.map(v=>{let i=m.get(v);if(i===undefined){i=oa.length;oa.push(v);m.set(v,i)}return i});return map};
+  const M={models:o.models.slice(),descs:o.descs.slice(),colors:o.colors.slice(),po:o.po.slice(),batch:o.batch.slice(),sb:o.sb.slice(),parts:o.parts.slice()};
+  const mm=mp(M.models,d.models),md=mp(M.descs,d.descs),mc=mp(M.colors,d.colors),mpo=mp(M.po,d.po),mb=mp(M.batch,d.batch),ms=mp(M.sb,d.sb),pm=mp(M.parts,d.parts),pj=v=>v?pm[v-1]+1:0;
+  const byV=new Map(o.rows.map(r=>[r[0],r]));let nw=0,up=0;
+  d.rows.forEach(r=>{const n=r.slice();n[1]=mm[r[1]];n[2]=md[r[2]];n[3]=mc[r[3]];n[4]=mpo[r[4]];n[5]=mb[r[5]];n[6]=ms[r[6]];n[7]=pj(r[7]);n[9]=pj(r[9]);
+    const x=byV.get(r[0]);if(x){up++;for(let i=MT0;i<n.length;i++)if(n[i]==null&&x[i]!=null)n[i]=x[i]}else nw++;byV.set(r[0],n)});
+  return{d:{base:o.base||d.base,...M,rows:[...byV.values()],meta:{name:d.meta.name,at:d.meta.at}},nw,up}}
+function mesImport(el){const f=el.files[0];if(!f||!admin())return;f.text().then(async t=>{try{const T=parseCSV(t),d0=mesBuild(T,f.name);if(!d0.rows.length)throw new Error('ไม่มีข้อมูลในไฟล์');
+  if(!MES||MES.err||!MES.rows)await mesLoad();
+  const R=MES&&MES.rows?mesMerge(MES,d0):{d:d0,nw:d0.rows.length,up:0},d=R.d;
+  if(!(await askConfirm('นำเข้าข้อมูล MES จาก '+f.name+'\n• ในไฟล์ '+N(d0.rows.length)+' คัน (VIN)\n• เพิ่มใหม่ '+N(R.nw)+' คัน · อัปเดตคันที่มีอยู่แล้ว '+N(R.up)+' คัน\n• ข้อมูลเดิมไม่ถูกลบ — รวมทั้งหมด '+N(d.rows.length)+' คัน (เก็บไว้ในเบราว์เซอร์เครื่องนี้)',{title:'นำเข้าข้อมูล MES?',ok:'นำเข้า'})))return;
+  try{await idbx('put','data',d)}catch(e){toast('บันทึกลงเบราว์เซอร์ไม่ได้ — ข้อมูลใช้ได้จนกว่าจะปิดหน้านี้')}MES=d;_MN=null;log('นำเข้าข้อมูล MES (รวมกับข้อมูลเดิม) เพิ่ม '+R.nw+' อัปเดต '+R.up+' รวม '+d.rows.length+' คัน จาก '+f.name);render()}catch(e){askAlert(e.message,'นำเข้าข้อมูล MES ไม่สำเร็จ')}el.value=''})}
 /* ชื่อ Model อ้างอิงจาก "รายการหลักของยานพาหนะ" (คอลัมน์ Models) — แก้ชื่อที่นั่นแล้ว MES / KD Shipment เปลี่ยนตามอัตโนมัติ */
 let _MN=null,_VM=null;
 function vmMaps(){if(_VM&&_VM.v===DBV&&_VM.a===DB.vml)return _VM;const desc=new Map(),mat=new Map(),lo=x=>String(x==null?'':x).trim().toLowerCase();
