@@ -4900,8 +4900,8 @@ IMP.ec={label:'9. Engineering Change (EC)',cols:['part_no','supplier','from','to
 /* แม่แบบพยากรณ์รายเดือน: แถว = รุ่น, คอลัมน์ = เดือน (Jan-26 … Dec-27) ช่องว่าง = ไม่เปลี่ยน, - = ลบ, EOP ได้ ; เดือนสถานะ Actual ถูกล็อค (ข้าม) */
 const FCT=Array.from({length:24},(_,i)=>(2026+Math.floor(i/12))+'-'+String(i%12+1).padStart(2,'0')),FCMN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const fcHead=k=>FCMN[+k.slice(5)-1]+'-'+k.slice(2,4);
-function fcMonthKey(h){h=String(h||'').trim();let m=/^([A-Za-z]{3})[- ](\d{2})$/.exec(h);if(m){const i=FCMN.findIndex(x=>x.toLowerCase()===m[1].toLowerCase());return i<0?'':'20'+m[2]+'-'+String(i+1).padStart(2,'0')}return /^\d{4}-\d{2}$/.test(h)?h:''}
-function fcWide(h,rows,at){const cm=h.map((c,j)=>[j,fcMonthKey(c)]).filter(a=>a[1]);need(cm.length,'ไม่พบคอลัมน์เดือน (เช่น Jan-26)');let n=0,skip=0;
+function fcMonthKey(h){h=String(h||'').trim();let m=/^([A-Za-z]{3})[- ](\d{2})$/.exec(h);if(m){const i=FCMN.findIndex(x=>x.toLowerCase()===m[1].toLowerCase());return i<0?'':'20'+m[2]+'-'+String(i+1).padStart(2,'0')}m=/^(\d{2})[- ]([A-Za-z]{3})$/.exec(h);if(m){const i=FCMN.findIndex(x=>x.toLowerCase()===m[2].toLowerCase());if(i>=0)return '20'+m[1]+'-'+String(i+1).padStart(2,'0')}return /^\d{4}-\d{2}$/.test(h)?h:''}
+function fcWide(h,rows,at){const cm=h.map((c,j)=>[j,fcMonthKey(c)]).filter(a=>a[1]);need(cm.length,'ไม่พบคอลัมน์เดือน (เช่น Jan-26 หรือ 26-Jan)');let n=0,skip=0;
   rows.forEach((r,ri)=>{if(!r.some(x=>(x||'').trim()))return;at(ri+2);const M=findM((r[1]||'').trim());need(M,'ไม่พบรุ่น "'+(r[1]||'')+'"');const q=DB.fcm.q[M.id]=DB.fcm.q[M.id]||{};
     cm.forEach(([j,k])=>{const v=String(r[j]||'').trim().replace(/,/g,'');if(v==='')return;need(v==='-'||/^eop$/i.test(v)||/^\d+$/.test(v),'ช่อง '+h[j]+' ต้องเป็นตัวเลข, EOP หรือ -');if(DB.fcm.st[k]==='Actual'){skip++;return}if(!DB.fcm.st[k])DB.fcm.st[k]='Forecast';if(v==='-')delete q[k];else q[k]=/^eop$/i.test(v)?'EOP':+v;n++})});return{n,skip}}
 function templateAll(){Object.keys(IMP).forEach((k,i)=>setTimeout(()=>template(k),i*400));toast(tr('กำลังดาวน์โหลดแม่แบบทั้งหมด')+' ('+Object.keys(IMP).length+')')}
