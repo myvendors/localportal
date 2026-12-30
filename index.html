@@ -3760,7 +3760,7 @@ let _MN=null,_VM=null;
 function vmMaps(){if(_VM&&_VM.v===DBV&&_VM.a===DB.vml)return _VM;const desc=new Map(),mat=new Map(),lo=x=>String(x==null?'':x).trim().toLowerCase();
   (DB.vml||[]).forEach(r=>{const n=String(r.v[2]||'').trim();if(!n)return;[11,14].forEach(c=>{const k=lo(r.v[c]);if(k&&!desc.has(k))desc.set(k,n)});[10,18].forEach(c=>{const k=lo(r.v[c]);if(k&&!mat.has(k))mat.set(k,n)})});
   return _VM={v:DBV,a:DB.vml,desc,mat,lo}}
-function MDN(){const KR=(DB.kds&&DB.kds.rows)||[];if(_MN&&_MN.v===DBV&&_MN.m===MES&&_MN.a===DB.vml&&_MN.k===KR&&_MN.kn===KR.length)return _MN;const M=vmMaps(),names=[],ix=new Map(),nid=n=>{let i=ix.get(n);if(i==null){i=names.length;names.push(n);ix.set(n,i)}return i};
+function MDN(){const KR=(DB.kds&&DB.kds.rows)||[];if(_MN&&_MN.v===DBV&&_MN.m===MES&&_MN.a===DB.vml&&_MN.k===KR&&_MN.kn===KR.length)return _MN;const M=vmMaps(),names=[],ix=new Map(),nid=n=>{n=n==='S56'?'S56-05':n;let i=ix.get(n);if(i==null){i=names.length;names.push(n);ix.set(n,i)}return i};
   /* 1) Commercial Invoice (= Sales Batch Code ใน MES) → Material จาก SAP → Models ในรายการหลักของยานพาหนะ  2) คำอธิบายรถตรงกัน  3) รหัสแพลตฟอร์มเดิม */
   const IMd=new Map();KR.forEach(r=>{if(!IMd.has(r[0])){const n=M.mat.get(M.lo(r[1]));if(n)IMd.set(r[0],n)}});
   const fb=MES.models.map(nid),di=MES.descs.map(d=>{const n=M.desc.get(M.lo(d));return n?nid(n):-1}),sbm=MES.sb.map(c=>{const n=IMd.get(c)||IMd.get(kdBase(c));return n?nid(n):-1});
