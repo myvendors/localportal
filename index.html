@@ -3782,7 +3782,10 @@ function mesOvEdit(){if(!admin()||!MES||!MES.rows)return;const ov=DB.mesOv||(DB.
     toast(c+' → '+(f.md||tr('อัตโนมัติ')));mesOvEdit()};d.showModal()}
 function mesOvHint(v){const i=window._mesOvInfo,h=$('mesOvH');if(!h)return;h.textContent=i&&i.cnt.has(v.trim())?tr('รุ่นปัจจุบัน')+': '+i.cur.get(v.trim())+' · '+N(i.cnt.get(v.trim()))+' '+tr('คัน'):''}
 function mesOvDel(c){if(!admin())return;delete DB.mesOv[c];commit('ยกเลิกการแก้รุ่น '+c);mesOvEdit()}
-function MDN(){const KR=(DB.kds&&DB.kds.rows)||[];if(_MN&&_MN.v===DBV&&_MN.m===MES&&_MN.a===DB.vml&&_MN.k===KR&&_MN.kn===KR.length)return _MN;const M=vmMaps(),names=[],ix=new Map(),nid=n=>{n=n==='S56'?'S56-05':n;let i=ix.get(n);if(i==null){i=names.length;names.push(n);ix.set(n,i)}return i};
+/* Sales Batch ที่ยังเป็นรหัส Batch (ไม่มีเลข Commercial Invoice) → แทนที่ด้วย Commercial Invoice ตามตาราง Production Day shift (17 Oct 2026) */
+const BATCH_INV={T132610T0000006:'2325-ST13J20260815',T132610T0000007:'2325-ST13J20260818',T132610T0000008:'2325-ST13J20260901',T132610T0000009:'2325-ST13J20260812',T132610T0000010:'2325-ST13J20260816',T132610T0000011:'2325-ST13J20260826',T192610T0000001:'2325-ST19C20260206',T192610T0000002:'2325-ST19C20260207',T192610T0000003:'2325-ST19C20260209',T192610T0000004:'2325-ST19C20260210',T192610T0000005:'2325-ST19C20260302',T192610T0000006:'2325-ST19C20260303'};
+function mesFixSb(){if(!MES||!MES.sb||MES._fx===MES.sb)return;let ch=0;const u=new Set(MES.sb);MES.sb.forEach((c,i)=>{const n=BATCH_INV[c];if(n){MES.sb[i]=n;ch=1}});if(ch){delete MES._sbc;delete MES._pa}MES._fx=MES.sb}
+function MDN(){mesFixSb();const KR=(DB.kds&&DB.kds.rows)||[];if(_MN&&_MN.v===DBV&&_MN.m===MES&&_MN.a===DB.vml&&_MN.k===KR&&_MN.kn===KR.length)return _MN;const M=vmMaps(),names=[],ix=new Map(),nid=n=>{n=n==='S56'?'S56-05':n;let i=ix.get(n);if(i==null){i=names.length;names.push(n);ix.set(n,i)}return i};
   /* 1) Commercial Invoice (= Sales Batch Code ใน MES) → Material จาก SAP → Models ในรายการหลักของยานพาหนะ  2) คำอธิบายรถตรงกัน  3) รหัสแพลตฟอร์มเดิม */
   const IMd=new Map();KR.forEach(r=>{if(!IMd.has(r[0])){const n=M.mat.get(M.lo(r[1]));if(n)IMd.set(r[0],n)}});
   const fb=MES.models.map(nid),di=MES.descs.map(d=>{const n=M.desc.get(M.lo(d));return n?nid(n):-1}),sbm=MES.sb.map(c=>{const n=(DB.mesOv||MES_OV)[c]||IMd.get(c)||IMd.get(kdBase(c));return n?nid(n):-1});
@@ -3795,6 +3798,7 @@ function mesActual(m,months){if(!MES||!MES.rows||MES.err)return null;if(!MES._pa
 const mEom=d=>{const y=+d.slice(0,4),m=+d.slice(5,7);return new Date(Date.UTC(y,m,0)).toISOString().slice(0,10)};
 function mesYM(y,m){F.mesY=y;F.mesMo=m;F.mesRI=1;if(m){F.mesFrom=y+'-'+m+'-01';F.mesTo=mEom(y+'-'+m+'-01')}else{F.mesFrom=y+'-01-01';F.mesTo=y+'-12-31'}render()}
 function mesPage(){
+  mesFixSb();
   if(!MES){mesLoad();return `<div class="card"><h2>MES</h2><p class="sub">กำลังโหลดข้อมูล MES…</p></div>`}
   if(MES.err)return `<div class="card"><h2>MES</h2><p class="sub">โหลดข้อมูลไม่สำเร็จ: ${E(MES.err)}</p>${admin()?`<label class="btn p">นำเข้า CSV (MES template)<input type="file" accept=".csv" hidden onchange="mesImport(this)"></label>`:''}</div>`;
   const R=MES.rows,Y0=DB.today.slice(0,4),Mo0=DB.today.slice(5,7);
